@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Configuration Boxes</title>
+    <style>
+        /*
+         * GLOBAL STYLES & RESET
+         */
+        :root {
+            --primary-color: #4f46e5; /* Indigo */
+            --secondary-color: #eef2ff; /* Light Indigo */
+            --text-color: #1f2937;
+            --border-radius: 0.75rem;
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition-speed: 0.4s;
+            --max-height-initial: 50px; /* Base height for header */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /*
+         * CONTAINER & LAYOUT
+         */
+        .container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /*
+         * INTERACTIVE BOX STYLING
+         */
+        .box {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden; /* Crucial for max-height transition */
+            border: 1px solid #e5e7eb;
+            transition: box-shadow var(--transition-speed), border-color var(--transition-speed);
+        }
+
+        .box:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .box.expanded {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px var(--secondary-color);
+        }
+
+        /*
+         * HEADER STYLING
+         */
+        .box-header {
+            padding: 1rem 1.25rem;
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-color);
+            background-color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            border-bottom: 1px solid transparent;
+            transition: background-color 0.2s, color 0.2s, border-bottom var(--transition-speed);
+        }
+
+        .box.expanded .box-header {
+            color: var(--primary-color);
+            background-color: var(--secondary-color);
+            border-bottom: 1px solid #c7d2fe; /* Light border when expanded */
+        }
+
+        .box-header::after {
+            content: '▼';
+            font-size: 0.75rem;
+            margin-left: 10px;
+            transform: rotate(0deg);
+            transition: transform var(--transition-speed);
+        }
+
+        .box.expanded .box-header::after {
+            content: '▲';
+            transform: rotate(180deg);
+        }
+
+
+        /*
+         * CONTENT & TRANSITION LOGIC
+         * Use max-height for smooth transition from 0 to a large enough value.
+         */
+        .box-content {
+            max-height: 0; /* Hidden by default */
+            visibility: hidden;
+            opacity: 0;
+            transition: max-height var(--transition-speed) ease-in-out, 
+                        padding var(--transition-speed) ease-in-out,
+                        opacity var(--transition-speed);
+            padding: 0 1.25rem;
+        }
+
+        .box.expanded .box-content {
+            max-height: 500px; /* Must be larger than the content height */
+            visibility: visible;
+            opacity: 1;
+            padding: 1rem 1.25rem 1.5rem;
+        }
+
+
+        /*
+         * OPTIONS STYLING
+         */
+        .option-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .option-group h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .options-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Color Swatches */
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.1);
+        }
+
+        .color-swatch.selected {
+            border-color: var(--primary-color);
+            transform: scale(1.15);
+            box-shadow: 0 0 0 2px white, 0 0 0 4px var(--primary-color);
+        }
+
+        /* Size Buttons */
+        .size-button {
+            padding: 0.5rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .size-button:hover {
+            background-color: #f3f4f6;
+            border-color: #9ca3af;
+        }
+
+        .size-button.selected {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.4);
+        }
+
+        /*
+         * MOBILE RESPONSIVENESS (Optional, but good practice)
+         */
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+            .box-header {
+                font-size: 1rem;
+                padding: 0.75rem 1rem;
+            }
+            .box-content {
+                padding: 0 1rem;
+            }
+            .box.expanded .box-content {
+                padding: 0.75rem 1rem 1.25rem;
+            }
+            .size-button {
+                padding: 0.4rem 0.8rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container" id="accordion-container">
+
+        <!-- BOX 1: Top -->
+        <div class="box" data-box-id="1">
+            <div class="box-header">
+                Product Step 1: Choose Model Type
+            </div>
+            <div class="box-content">
+                <p style="margin-top: 0; color: #6b7280; font-size: 0.9rem;">Select the foundation of your new device. This determines available colors and sizes.</p>
+
+                <div class="option-group">
+                    <h3>Model</h3>
+                    <div class="options-list">
+                        <button class="size-button selected" data-type="model" data-value="Pro">Pro Series</button>
+                        <button class="size-button" data-type="model" data-value="Air">Air Lite</button>
+                        <button class="size-button" data-type="model" data-value="Max">Max Power</button>
+                    </div>
+                </div>
+
+                <div class="option-group">
+                    <h3>Color Selection</h3>
+                    <div class="options-list">
+                        <div class="color-swatch selected" data-type="color" data-value="SpaceGrey" style="background-color: #333333;" title="Space Grey"></div>
+                        <div class="color-swatch" data-type="color" data-value="Silver" style="background-color: #c0c0c0;" title="Silver"></div>
+                        <div class="color-swatch" data-type="color" data-value="RoseGold" style="background-color: #b76e79;" title="Rose Gold"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOX 2: Middle -->
+        <div class="box" data-box-id="2">
+            <div class="box-header">
+                Product Step 2: Configure Size & Storage
+            </div>
+            <div class="box-content">
+                <p style="margin-top: 0; color: #6b7280; font-size: 0.9rem;">Configure the physical dimensions and internal storage capacity.</p>
+
+                <div class="option-group">
+                    <h3>Screen Size</h3>
+                    <div class="options-list">
+                        <button class="size-button" data-type="size" data-value="13inch">13 Inch</button>
+                        <button class="size-button selected" data-type="size" data-value="15inch">15 Inch</button>
+                        <button class="size-button" data-type="size" data-value="17inch">17 Inch</button>
+                    </div>
+                </div>
+
+                <div class="option-group">
+                    <h3>Storage</h3>
+                    <div class="options-list">
+                        <button class="size-button selected" data-type="storage" data-value="512GB">512 GB</button>
+                        <button class="size-button" data-type="storage" data-value="1TB">1 TB</button>
+                        <button class="size-button" data-type="storage" data-value="2TB">2 TB</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOX 3: Bottom -->
+        <div class="box" data-box-id="3">
+            <div class="box-header">
+                Product Step 3: Review and Checkout
+            </div>
+            <div class="box-content">
+                <p style="margin-top: 0; color: #6b7280; font-size: 0.9rem;">Finalize your choices and proceed to payment.</p>
+
+                <div class="option-group">
+                    <h3>Summary</h3>
+                    <p id="summary-display" style="font-style: italic; color: #4b5563; min-height: 20px;">
+                        (Click configuration options in other steps to see the summary update here.)
+                    </p>
+                </div>
+
+                <button id="checkout-button" style="
+                    background-color: var(--primary-color);
+                    color: white;
+                    padding: 0.75rem 1.5rem;
+                    border: none;
+                    border-radius: var(--border-radius);
+                    font-size: 1rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: background-color 0.2s, transform 0.1s;
+                ">
+                    Proceed to Checkout
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- VANILLA JAVASCRIPT LOGIC ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('accordion-container');
+            const boxes = container.querySelectorAll('.box');
+
+            // State management for selected options
+            let configuration = {
+                model: 'Pro Series',
+                color: 'SpaceGrey',
+                size: '15inch',
+                storage: '512GB'
+            };
+
+            // 1. Accordion/Expansion Logic
+            
+            // Function to handle the click on any box header
+            const toggleBox = (clickedBox) => {
+                const isExpanded = clickedBox.classList.contains('expanded');
+                
+                // Collapse all boxes first
+                boxes.forEach(box => {
+                    box.classList.remove('expanded');
+                });
+
+                // If the clicked box was not expanded, expand it now
+                if (!isExpanded) {
+                    clickedBox.classList.add('expanded');
+                }
+            };
+
+            // Add click listeners to all box headers
+            boxes.forEach(box => {
+                const header = box.querySelector('.box-header');
+                if (header) {
+                    header.addEventListener('click', () => toggleBox(box));
+                }
+            });
+            
+            // Optionally expand the first box on load
+            if (boxes.length > 0) {
+                boxes[0].classList.add('expanded');
+            }
+
+
+            // 2. Options Selection Logic
+            
+            // Function to update the selected state of an option group (e.g., all size buttons)
+            const updateOptionSelection = (groupElement, selectedValue) => {
+                // Remove 'selected' class from all siblings in the same group
+                groupElement.querySelectorAll('[data-value]').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+                
+                // Add 'selected' class to the current target
+                groupElement.querySelector(`[data-value="${selectedValue}"]`).classList.add('selected');
+            };
+
+            // Function to update the configuration summary
+            const updateSummary = () => {
+                const summaryElement = document.getElementById('summary-display');
+                if (summaryElement) {
+                    summaryElement.textContent = 
+                        `Current configuration: ${configuration.model} (${configuration.color}) with a ${configuration.size} screen and ${configuration.storage} storage.`;
+                }
+            };
+
+            // Add event listener to the whole container for delegation
+            container.addEventListener('click', (event) => {
+                const target = event.target;
+
+                // Check if the clicked element is an option (color swatch or size button)
+                if (target.hasAttribute('data-type') && target.hasAttribute('data-value')) {
+                    const dataType = target.getAttribute('data-type');
+                    const dataValue = target.getAttribute('data-value');
+                    const optionGroup = target.closest('.options-list');
+
+                    if (optionGroup) {
+                        // 1. Update the UI state
+                        updateOptionSelection(optionGroup, dataValue);
+                        
+                        // 2. Update the JS configuration state
+                        configuration[dataType] = dataValue;
+                        
+                        // 3. Update the summary display
+                        updateSummary();
+                    }
+                }
+            });
+
+            // Initial summary display
+            updateSummary();
+            
+            // 3. Checkout Button Action (Placeholder)
+            const checkoutButton = document.getElementById('checkout-button');
+            if (checkoutButton) {
+                checkoutButton.addEventListener('click', () => {
+                    alert('Configuration finalized! Ready to purchase:\n' + JSON.stringify(configuration, null, 2));
+                });
+            }
+        });
+        
+        // Custom alert function to avoid window.alert() which is generally blocked in environments
+        function alert(message) {
+            const existingAlert = document.getElementById('custom-alert-modal');
+            if (existingAlert) existingAlert.remove();
+
+            const modal = document.createElement('div');
+            modal.id = 'custom-alert-modal';
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0, 0, 0, 0.6); display: flex; justify-content: center;
+                align-items: center; z-index: 1000;
+            `;
+
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: white; padding: 25px; border-radius: 12px;
+                max-width: 400px; width: 90%; text-align: center;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            `;
+
+            const p = document.createElement('p');
+            p.textContent = message;
+            p.style.whiteSpace = 'pre-wrap';
+            p.style.textAlign = 'left';
+            
+            const closeBtn = document.createElement('button');
+            closeBtn.textContent = 'OK';
+            closeBtn.style.cssText = `
+                background-color: var(--primary-color); color: white; border: none;
+                padding: 10px 20px; border-radius: 8px; margin-top: 15px;
+                cursor: pointer; font-weight: 600;
+            `;
+            closeBtn.onclick = () => modal.remove();
+
+            content.appendChild(p);
+            content.appendChild(closeBtn);
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+        }
+    </script>
+</body>
+</html>
